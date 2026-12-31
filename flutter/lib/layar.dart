@@ -25,7 +25,8 @@ class Rangka extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: app,
         builder: (c, _) {
-          final w = wr(c), (n, arg) = app.kini, lebar = MediaQuery.sizeOf(c).width >= 760;
+          final (n, arg) = app.kini;
+          final w = wr(c), lebar = MediaQuery.sizeOf(c).width >= 760;
           final perdana = app.s['mulai'] != true, aktif = App.utama.contains(app.layar.first.$1) ? app.layar.first.$1 : '';
           final isi = Expanded(child: KeyedSubtree(key: ValueKey('$n ${identityHashCode(arg)} ${app.layar.length}'), child: n == 'obrol' && app.p != null ? const Obrol() : _Halaman(n, arg)));
           return Scaffold(
@@ -184,7 +185,8 @@ class _SambutState extends State<Sambut> {
 
   @override
   Widget build(BuildContext context) {
-    final (a, salah, benar, z) = contoh[i], lebar = MediaQuery.sizeOf(context).width >= 860;
+    final (a, salah, benar, z) = contoh[i];
+    final lebar = MediaQuery.sizeOf(context).width >= 860;
     final mulai = app.s['mulai'] == true;
     final pentas = Container(
       color: Warna.malam,
@@ -830,7 +832,9 @@ class _RangkumState extends State<Rangkum> {
   int? pilih;
   @override
   Widget build(BuildContext context) {
-    final p = widget.p, w = wr(context), u = ukur(p), (g, f) = nilai(u), i = p['inti'] as Map?, soal = i?['soal'] as Map?;
+    final p = widget.p, w = wr(context), u = ukur(p);
+    final (g, f) = nilai(u);
+    final i = p['inti'] as Map?, soal = i?['soal'] as Map?;
     final ada = app.inti.any((x) => x['id'] == p['id']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Redup('${p['tgl']}'),

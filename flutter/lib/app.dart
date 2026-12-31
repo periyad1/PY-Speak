@@ -479,7 +479,7 @@ class App extends ChangeNotifier {
   }
 
   // ---- Pembaruan ----
-  /// Rilis Mac memakai berkas PY-Speak-mac-<versi>.dmg di Releases yang sama dengan Android.
+  /// Rilis Mac memakai berkas `PY-Speak-mac-VERSI.dmg` di Releases yang sama dengan Android.
   (String, String)? adaBaru;
   Future<void> cekBaru(bool manual) async {
     final c = HttpClient()..connectionTimeout = const Duration(seconds: 8);
