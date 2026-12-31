@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -209,5 +210,58 @@ void main() {
     expect(find.byType(Kuti), findsWidgets);
     expect(bandingkan('a b', 'a b').$2, [true, true]);
     await selesai(w);
+  });
+
+  testWidgets('iPhone: teks, area aman, pasang ulang', (w) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await mulai(w, siap: false, ukuran: const Size(393, 852));
+      w.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+      await w.pump();
+      await foto(w, 'i1-sambut');
+      app.buka('cobaDulu');
+      await w.pump(const Duration(milliseconds: 200));
+      expect(find.textContaining('iPhone akan meminta izin'), findsOneWidget);
+      // Izin ditolak: ada jalan ke Settings.
+      app.telinga.mulai(selesai: (_) {});
+      mesin.kirim('galat', {'kode': 'mikrofon'});
+      await w.pump(const Duration(milliseconds: 400));
+      await klik(w, 'Buka Settings');
+      expect(mesin.log.last, 'buka:app-settings:');
+      app.buka('kunci');
+      await foto(w, 'i2-kunci');
+      // Aplikasi dipasang ulang: berkas hilang, Keychain masih ada.
+      mesin.simpan['groq'] = 'gsk_lama';
+      final a2 = App(mesin, app.isi, http: ai.call);
+      app = a2;
+      await a2.muat();
+      await w.pump(const Duration(milliseconds: 300));
+      expect((a2.s['penyedia'], a2.s['model'] != '', a2.s['mulai']), ('groq', true, true));
+      a2.s['bhs'] = 'id';
+      await w.pumpWidget(const SizedBox());
+      await w.pumpWidget(const PYSpeak());
+      a2.buka('beranda');
+      await foto(w, 'i3-beranda');
+      await a2.mulaiPelajaran({'jenis': 'klasik', 'judul': 'Teaching and learning'});
+      a2.kirimSaya('I am teaching at university since ten years');
+      await w.pump(const Duration(milliseconds: 300));
+      await w.pump(const Duration(milliseconds: 300));
+      await foto(w, 'i4-obrol');
+      expect(find.text('Ketuk, bicara, ketuk lagi bila selesai'), findsOneWidget);
+      a2.ketik(true);
+      await foto(w, 'i5-ketik');
+      for (final n in ['topik', 'peran', 'akademik', 'bacaan', 'latih', 'bunyi', 'kemajuan', 'setelan', 'tentang']) {
+        a2.buka(n);
+        await w.pump(const Duration(milliseconds: 200));
+        expect(w.takeException(), null, reason: n);
+      }
+      await klik(w, 'Simpan QRIS ke Foto');
+      expect(mesin.log.last.startsWith('gambar:'), true);
+      a2.buka('ucapBunyi', 'th1');
+      await foto(w, 'i6-bunyi');
+      await selesai(w);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 }

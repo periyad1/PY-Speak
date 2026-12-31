@@ -9,9 +9,18 @@ import 'ai.dart';
 import 'masuk.dart';
 import 'mesin.dart';
 
-const versi = '0.1.0';
+const versi = '0.1.1';
 late App app;
-String t(String en, String id) => app.s['bhs'] == 'id' ? id : en;
+bool get diHP => defaultTargetPlatform == TargetPlatform.iOS;
+String t(String en, String id) => _gawai(app.s['bhs'] == 'id' ? id : en);
+
+/// Teks ditulis untuk Mac; di iPhone nama perangkat dan kata kerjanya disesuaikan.
+String _gawai(String x) => !diHP
+    ? x
+    : x
+        .replaceAll('System Settings', 'Settings')
+        .replaceAll(RegExp(r'\bMac\b'), 'iPhone')
+        .replaceAllMapped(RegExp(r'\b([Cc]lick|[Kk]lik)\b'), (m) => const {'Click': 'Tap', 'click': 'tap', 'Klik': 'Ketuk', 'klik': 'ketuk'}[m[1]]!);
 String dua(Object? a) => '${(a as List)[app.s['bhs'] == 'id' ? 1 : 0]}';
 String tgl(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 DateTime senin(DateTime d) => DateTime(d.year, d.month, d.day - (d.weekday - 1));
@@ -64,7 +73,16 @@ class App extends ChangeNotifier {
   Future<void> muat() async {
     folder = await mesin.folder();
     s['bhs'] = Platform.localeName.startsWith('id') ? 'id' : 'en';
-    s.addAll((_baca('setelan') as Peta?) ?? {});
+    final lama = _baca('setelan') as Peta?;
+    s.addAll(lama ?? {});
+    if (lama == null) {
+      // Pasang ulang: Keychain masih menyimpan kunci, jadi tidak perlu diminta lagi.
+      for (final n in ['openrouter', 'groq', 'gemini']) {
+        if ((await mesin.bacaKunci(n)).isNotEmpty) s['kunciAda'] = [...(s['kunciAda'] as List? ?? const []), n];
+      }
+      final l = s['kunciAda'] as List?;
+      if (l != null) s['penyedia'] = l.first;
+    }
     kata = (_baca('kata') as List?) ?? [];
     inti = (_baca('inti') as List?) ?? [];
     riwayat = (_baca('riwayat') as List?) ?? [];
@@ -113,6 +131,9 @@ class App extends ChangeNotifier {
     layar = [('sambut', null)];
     notifyListeners();
   }
+
+  /// Dipanggil saat izin mikrofon atau pengenal ucapan ditolak.
+  void Function(String kode, String teks)? saatPerluIzin;
 
   // ---- Layar ----
   List<(String, Object?)> layar = [('sambut', null)];
@@ -178,6 +199,8 @@ class App extends ChangeNotifier {
 
   void _kejadian(String n, Map d) {
     switch (n) {
+      case 'masukBatal':
+        if (masuk != null) batalMasuk();
       case 'ucapMulai':
         if (d['id'] == _ucapan) wajah = 'bicara';
         notifyListeners();
@@ -239,7 +262,7 @@ class App extends ChangeNotifier {
     String? k;
     try {
       k = await m.jalankan((u) async {
-        if (!await mesin.buka(u)) throw const FormatException('browser');
+        if (!await mesin.masuk(u)) throw const FormatException('browser');
       });
     } catch (_) {
       k = null;
@@ -490,7 +513,7 @@ class App extends ChangeNotifier {
       final j = jsonDecode(await h.transform(utf8.decoder).join()) as List;
       baru['cek'] = DateTime.now().millisecondsSinceEpoch;
       tulis('baru', baru);
-      adaBaru = pilihRilis(j, versi);
+      adaBaru = pilihRilis(j, versi, diHP ? 'ios' : 'mac');
       if (adaBaru != null && !manual && baru['lewati'] == adaBaru!.$1) adaBaru = null;
       if (manual && adaBaru == null) pesan(t('You have the latest version.', 'Sudah versi terbaru.'));
       notifyListeners();
@@ -510,12 +533,12 @@ bool lebihBaru(String a, String b) {
   return false;
 }
 
-(String, String)? pilihRilis(List rilis, String kini) {
+(String, String)? pilihRilis(List rilis, String kini, [String sistem = 'mac']) {
   (String, String)? h;
   for (final r in rilis) {
     if (r['draft'] == true || r['prerelease'] == true) continue;
     for (final a in r['assets'] as List? ?? const []) {
-      final v = RegExp(r'^PY-Speak-mac-(\d+\.\d+\.\d+)\.dmg$').firstMatch('${a['name']}')?.group(1);
+      final v = RegExp('^PY-Speak-$sistem-(\\d+\\.\\d+\\.\\d+)\\.(dmg|ipa)\$').firstMatch('${a['name']}')?.group(1);
       final u = '${r['html_url']}';
       if (v != null && u.startsWith('https://github.com/periyad1/PY-Speak/') && lebihBaru(v, h?.$1 ?? kini)) h = (v, u);
     }
@@ -624,7 +647,11 @@ class Telinga {
         return _beres(l);
       case 'galat':
         _kode = '${d['kode']}';
-        if (teks.isEmpty && _kode != 'sepi') app.pesan(_pesan('${d['rinci'] ?? ''}'));
+        if (_kode == 'mikrofon' || _kode == 'ucapan') {
+          app.saatPerluIzin?.call(_kode, _pesan(''));
+        } else if (teks.isEmpty && _kode != 'sepi') {
+          app.pesan(_pesan('${d['rinci'] ?? ''}'));
+        }
         return _beres();
     }
     app.segar();
@@ -681,9 +708,9 @@ class Telinga {
   }
 
   String _pesan(String r) => switch (_kode) {
-        'mikrofon' => t('Allow the microphone in System Settings > Privacy & Security > Microphone.', 'Izinkan mikrofon di System Settings > Privacy & Security > Microphone.'),
-        'ucapan' => t('Allow PY-Speak in System Settings > Privacy & Security > Speech Recognition.', 'Izinkan PY-Speak di System Settings > Privacy & Security > Speech Recognition.'),
-        'dikte' => t('Turn on Dictation in System Settings > Keyboard, then try again.', 'Nyalakan Dictation di System Settings > Keyboard, lalu coba lagi.'),
+        'mikrofon' => diHP ? t('Turn on Microphone for PY-Speak in Settings.', 'Nyalakan Microphone untuk PY-Speak di Settings.') : t('Allow the microphone in System Settings > Privacy & Security > Microphone.', 'Izinkan mikrofon di System Settings > Privacy & Security > Microphone.'),
+        'ucapan' => diHP ? t('Turn on Speech Recognition for PY-Speak in Settings.', 'Nyalakan Speech Recognition untuk PY-Speak di Settings.') : t('Allow PY-Speak in System Settings > Privacy & Security > Speech Recognition.', 'Izinkan PY-Speak di System Settings > Privacy & Security > Speech Recognition.'),
+        'dikte' => t('Turn on Dictation in System Settings > ${diHP ? 'General > ' : ''}Keyboard, then try again.', 'Nyalakan Dictation di System Settings > ${diHP ? 'General > ' : ''}Keyboard, lalu coba lagi.'),
         'tanpaMik' => t('No microphone found. Connect one, or type instead.', 'Mikrofon tidak ditemukan. Sambungkan mikrofon, atau ketik saja.'),
         'tidakAda' => t('Speech recognition is not available right now. Check your internet.', 'Pengenal suara sedang tidak tersedia. Periksa internet.'),
         _ => '${t('The microphone stopped. Try again.', 'Mikrofon berhenti. Coba lagi.')} $r',

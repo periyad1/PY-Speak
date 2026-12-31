@@ -29,7 +29,7 @@ jobs:
           git add -A && git commit -q -m "Hasil uji ${{ github.sha }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" hasil-uji
 
-  mac:
+  apple:
     needs: uji
     runs-on: macos-15
     steps:
@@ -38,7 +38,27 @@ jobs:
         run: |
           git clone -q --depth 1 -b 3.50.4 https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - name: Uji di macOS sungguhan
+      - name: Uji di simulator iPhone
+        working-directory: flutter
+        run: |
+          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')];print(l[-1]['udid'],file=sys.stdout);print(l[-1]['name'],file=sys.stderr)")
+          echo "U=$U" >> "$GITHUB_ENV"
+          xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b
+          flutter test integration_test -d "$U"
+          flutter build ios --simulator --debug
+          xcrun simctl install "$U" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$U" id.periyadi.pyspeak; sleep 20
+          xcrun simctl io "$U" screenshot layar-iphone.png
+          xcrun simctl shutdown "$U"
+      - name: Rakit IPA tanpa tanda tangan
+        working-directory: flutter
+        run: |
+          V=$(sed -n "s/^version: \(.*\)+.*/\1/p" pubspec.yaml)
+          flutter build ios --release --no-codesign
+          mkdir -p Payload && cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry "PY-Speak-ios-$V-uji.ipa" Payload
+          plutil -p Payload/Runner.app/Info.plist | grep -E "CFBundleIdentifier|DisplayName|ShortVersion|MinimumOS|Usage"
+      - name: Uji di macOS
         working-directory: flutter
         run: flutter test integration_test -d macos
       - name: Rakit aplikasi
@@ -58,7 +78,7 @@ jobs:
         if: always()
         run: |
           D="$RUNNER_TEMP/hasil"; mkdir -p "$D"
-          cp -R flutter/*.dmg flutter/layar-mac.png "$D/" 2>/dev/null || true
+          cp -R flutter/*.dmg flutter/*.ipa flutter/layar-*.png "$D/" 2>/dev/null || true
           cd "$D" && git init -q -b hasil-mac && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           echo "Hasil uji otomatis cabang flutter. Boleh dihapus." > README.md
           git add -A && git commit -q -m "Hasil uji ${{ github.sha }}"

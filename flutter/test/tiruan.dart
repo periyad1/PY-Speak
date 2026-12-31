@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:pyspeak/mesin.dart';
 
@@ -43,6 +44,13 @@ class MesinTiruan extends Mesin {
 
   @override
   Future<void> kedepan() async {}
+  @override
+  Future<bool> masuk(String u) => buka(u);
+  @override
+  Future<bool> simpanGambar(Uint8List i) async {
+    log.add('gambar:${i.length}');
+    return true;
+  }
 
   void tutorSelesai() {
     final u = log.lastWhere((x) => x.startsWith('ucap:')).split(':')[1];

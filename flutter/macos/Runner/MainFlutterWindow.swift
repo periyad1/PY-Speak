@@ -28,7 +28,7 @@ final class Jembatan: NSObject, AVSpeechSynthesizerDelegate {
   private let kanal: FlutterMethodChannel
   private let penutur = AVSpeechSynthesizer()
   private var idUcap: [ObjectIdentifier: String] = [:]
-  private let mesin = AVAudioEngine()
+  private var mesin = AVAudioEngine()
   private var permintaan: SFSpeechAudioBufferRecognitionRequest?
   private var tugas: SFSpeechRecognitionTask?
   private var pengenal: SFSpeechRecognizer?
@@ -80,7 +80,7 @@ final class Jembatan: NSObject, AVSpeechSynthesizerDelegate {
       hasil(simpanKunci(a["nama"] as? String ?? "", a["isi"] as? String ?? ""))
     case "bacaKunci":
       hasil(bacaKunci(a["nama"] as? String ?? ""))
-    case "buka":
+    case "buka", "masuk":
       if let s = a["url"] as? String, let u = URL(string: s), u.scheme == "https" || u.scheme == "x-apple.systempreferences" {
         hasil(NSWorkspace.shared.open(u))
       } else {
@@ -120,6 +120,7 @@ final class Jembatan: NSObject, AVSpeechSynthesizerDelegate {
     r.requiresOnDeviceRecognition = p.supportsOnDeviceRecognition
     permintaan = r
 
+    mesin = AVAudioEngine() // perangkat masukan bisa berganti sejak terakhir dipakai
     let masuk = mesin.inputNode
     let f = masuk.outputFormat(forBus: 0)
     guard f.sampleRate > 0, f.channelCount > 0 else { return kirim("galat", ["kode": "tanpaMik"]) }

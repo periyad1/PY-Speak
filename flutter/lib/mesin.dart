@@ -16,6 +16,10 @@ abstract class Mesin {
   Future<String> bacaKunci(String nama);
   Future<bool> buka(String url);
   Future<void> kedepan();
+
+  /// Membuka halaman masuk: browser di Mac, lembar di atas aplikasi di iPhone.
+  Future<bool> masuk(String url);
+  Future<bool> simpanGambar(Uint8List isi);
 }
 
 class MesinAsli extends Mesin {
@@ -52,4 +56,8 @@ class MesinAsli extends Mesin {
   Future<bool> buka(String url) async => await _k.invokeMethod<bool>('buka', {'url': url}) ?? false;
   @override
   Future<void> kedepan() => _k.invokeMethod('kedepan');
+  @override
+  Future<bool> masuk(String url) async => await _k.invokeMethod<bool>('masuk', {'url': url}) ?? false;
+  @override
+  Future<bool> simpanGambar(Uint8List isi) async => await _k.invokeMethod<bool>('simpanGambar', {'isi': isi}) ?? false;
 }

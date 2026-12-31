@@ -5,10 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:pyspeak/mesin.dart';
 
-/// Uji di macOS sungguhan: folder, Keychain, dan suara tutor. Mikrofon butuh izin manusia.
+/// Uji di macOS dan simulator iPhone: folder, Keychain, dan suara tutor. Mikrofon butuh izin manusia.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('kemampuan Mac', (w) async {
+  testWidgets('kemampuan perangkat', (w) async {
     final m = MesinAsli();
     final f = await m.folder();
     File('$f/uji.json').writeAsStringSync('{}');

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'alat.dart';
 import 'app.dart';
 import 'kuti.dart';
 import 'layar.dart';
@@ -12,8 +13,26 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   app = App(MesinAsli(), jsonDecode(await rootBundle.loadString('assets/isi.json')) as Map<String, dynamic>);
   await app.muat();
+  app.saatPerluIzin = mintaIzin;
+  // iOS membekukan aplikasi di belakang: hentikan mikrofon dan suara lebih dulu.
+  AppLifecycleListener(onHide: () {
+    if (!diHP) return;
+    app.telinga.batal();
+    app.diam();
+    app.segar();
+  });
   runApp(const PYSpeak());
 }
+
+void mintaIzin(String kode, String teks) => dialog((c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      H(t('Permission needed', 'Butuh izin'), atas: 0),
+      Text(teks),
+      Tombol(t('Open Settings', 'Buka Settings'), () {
+        tutup();
+        app.mesin.buka(diHP ? 'app-settings:' : 'x-apple.systempreferences:com.apple.preference.security?Privacy_${kode == 'mikrofon' ? 'Microphone' : 'SpeechRecognition'}');
+      }, utama: true),
+      Tombol(t('Not now', 'Nanti saja'), tutup),
+    ]));
 
 final navigator = GlobalKey<NavigatorState>();
 

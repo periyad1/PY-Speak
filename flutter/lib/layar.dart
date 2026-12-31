@@ -29,8 +29,11 @@ class Rangka extends StatelessWidget {
           final w = wr(c), lebar = MediaQuery.sizeOf(c).width >= 760;
           final perdana = app.s['mulai'] != true, aktif = App.utama.contains(app.layar.first.$1) ? app.layar.first.$1 : '';
           final isi = Expanded(child: KeyedSubtree(key: ValueKey('$n ${identityHashCode(arg)} ${app.layar.length}'), child: n == 'obrol' && app.p != null ? const Obrol() : _Halaman(n, arg)));
-          return Scaffold(
-            body: DefaultTextStyle.merge(
+          final gelapAtas = n == 'sambut' || w.gelap;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: gelapAtas ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+            child: Scaffold(
+            body: SafeArea(top: n != 'sambut', bottom: !App.utama.contains(n) || lebar, child: DefaultTextStyle.merge(
               style: Theme.of(c).textTheme.bodyMedium,
               child: Stack(children: [
                 Row(children: [
@@ -63,6 +66,7 @@ class Rangka extends StatelessWidget {
                       isi,
                       if (!lebar && App.utama.contains(n))
                         Container(
+                          padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(c).bottom),
                           decoration: BoxDecoration(color: w.kartu, border: Border(top: BorderSide(color: w.garis))),
                           child: Row(children: [
                             for (final (k, x, i) in menu)
@@ -76,7 +80,7 @@ class Rangka extends StatelessWidget {
                   Positioned(
                     left: lebar && !perdana ? 232 : 20,
                     right: 24,
-                    bottom: 24,
+                    bottom: lebar ? 24 : 100,
                     child: Center(
                       child: Semantics(
                         liveRegion: true,
@@ -90,8 +94,8 @@ class Rangka extends StatelessWidget {
                     ),
                   ),
               ]),
-            ),
-          );
+            )),
+          ));
         },
       );
 }
@@ -126,7 +130,8 @@ class _Halaman extends StatelessWidget {
     };
     if (n == 'sambut') return x.$2;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(28, 30, 28, 90),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: MediaQuery.sizeOf(context).width < 500 ? const EdgeInsets.fromLTRB(20, 18, 20, 60) : const EdgeInsets.fromLTRB(28, 30, 28, 90),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: n == 'beranda' ? 860 : 680),
@@ -190,7 +195,7 @@ class _SambutState extends State<Sambut> {
     final mulai = app.s['mulai'] == true;
     final pentas = Container(
       color: Warna.malam,
-      padding: const EdgeInsets.all(30),
+      padding: EdgeInsets.fromLTRB(30, 30 + MediaQuery.paddingOf(context).top, 30, 30),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         Kuti(lebar ? 250 : 170, keadaan: const ['dengar', 'pikir', 'senang'][fase]),
         const SizedBox(height: 28),
@@ -214,7 +219,7 @@ class _SambutState extends State<Sambut> {
       ]),
     );
     final ajak = Padding(
-      padding: const EdgeInsets.all(36),
+      padding: EdgeInsets.all(lebar ? 36 : 22),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
         Pilih<String>(const [('en', 'English'), ('id', 'Indonesia')], (x) => app.s['bhs'] == x, (x) => app.setel({'bhs': x})),
         const SizedBox(height: 30),
@@ -624,8 +629,8 @@ class _ObrolState extends State<Obrol> {
                         Expanded(child: TextField(controller: c, autofocus: true, minLines: 1, maxLines: 5, maxLength: 1500, textInputAction: TextInputAction.send, keyboardType: TextInputType.text, decoration: InputDecoration(counterText: '', hintText: t('Your answer', 'Jawabanmu')), onSubmitted: (_) => _kirim())),
                         const SizedBox(width: 10),
                         Tombol(t('Send', 'Kirim'), app.giliranku ? _kirim : null, utama: true, penuh: false),
-                        const SizedBox(width: 10),
-                        Tombol(t('Speak instead', 'Pakai suara'), () => app.ketik(false), penuh: false),
+                        const SizedBox(width: 6),
+                        IconButton(onPressed: () => app.ketik(false), icon: const Icon(Icons.mic_none), tooltip: t('Speak instead', 'Pakai suara'), constraints: const BoxConstraints(minWidth: 48, minHeight: 50)),
                       ])
                     : Column(children: [
                         ConstrainedBox(
@@ -633,7 +638,7 @@ class _ObrolState extends State<Obrol> {
                           child: SingleChildScrollView(
                             reverse: true,
                             child: Text(
-                              d.aktif ? (d.teks.isNotEmpty ? d.teks : d.siap ? t('Listening...', 'Mendengarkan...') : t('Wait...', 'Tunggu...')) : !app.giliranku ? '' : app.s['bebas'] == true ? t('Hands-free is on. Press Space to start.', 'Mode bebas tangan aktif. Tekan Spasi untuk mulai.') : t('Press Space, speak, press Space again when done', 'Tekan Spasi, bicara, tekan Spasi lagi bila selesai'),
+                              d.aktif ? (d.teks.isNotEmpty ? d.teks : d.siap ? t('Listening...', 'Mendengarkan...') : t('Wait...', 'Tunggu...')) : !app.giliranku ? '' : diHP ? (app.s['bebas'] == true ? t('Hands-free is on. Tap to start.', 'Mode bebas tangan aktif. Ketuk untuk mulai.') : t('Tap, speak, tap again when done', 'Ketuk, bicara, ketuk lagi bila selesai')) : app.s['bebas'] == true ? t('Hands-free is on. Press Space to start.', 'Mode bebas tangan aktif. Tekan Spasi untuk mulai.') : t('Press Space, speak, press Space again when done', 'Tekan Spasi, bicara, tekan Spasi lagi bila selesai'),
                               textAlign: TextAlign.center,
                               style: TextStyle(color: d.teks.isNotEmpty && d.aktif ? w.tinta : w.redup),
                             ),
@@ -1034,7 +1039,7 @@ class Setelan extends StatelessWidget {
       H(t('Voice', 'Suara')),
       if (v.isNotEmpty)
         DropdownButton<String>(isExpanded: true, value: v.any((x) => x['id'] == s['suara']) ? '${s['suara']}' : '', items: [DropdownMenuItem(value: '', child: Text(t('Best available', 'Terbaik yang ada'))), for (final x in v) DropdownMenuItem(value: '${x['id']}', child: Text('${x['nama']}${(x['mutu'] as int) > 1 ? ' (${t('high quality', 'mutu tinggi')})' : ''}'))], onChanged: (x) => app.setel({'suara': x})),
-      Redup(t('More natural voices are free in System Settings > Accessibility > Spoken Content > System Voice > Manage Voices.', 'Suara yang lebih alami bisa diunduh gratis di System Settings > Accessibility > Spoken Content > System Voice > Manage Voices.')),
+      Redup(diHP ? t('More natural voices are free in Settings > Accessibility > Spoken Content (or Read & Speak) > Voices > English.', 'Suara yang lebih alami bisa diunduh gratis di Settings > Accessibility > Spoken Content (atau Read & Speak) > Voices > English.') : t('More natural voices are free in System Settings > Accessibility > Spoken Content > System Voice > Manage Voices.', 'Suara yang lebih alami bisa diunduh gratis di System Settings > Accessibility > Spoken Content > System Voice > Manage Voices.')),
       Label(t('Speed', 'Kecepatan')),
       setelan<double>('laju', [(.8, t('Slow', 'Pelan')), (.95, t('Normal', 'Normal')), (1.1, t('Fast', 'Cepat'))]),
       Tombol(t('Test the voice', 'Coba suara'), () => app.ucap('Hello, I am Kuti. Shall we talk?')),
@@ -1073,7 +1078,14 @@ class Tentang extends StatelessWidget {
         const SizedBox(height: 16),
         Center(child: ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset('assets/qris.png', width: 300, filterQuality: FilterQuality.none, semanticLabel: 'QRIS'))),
         const SizedBox(height: 8),
-        Center(child: Redup(t('Scan with your phone: DANA, GoPay, OVO, ShopeePay or mobile banking.', 'Pindai dengan HP: DANA, GoPay, OVO, ShopeePay, atau m-banking.'))),
+        if (diHP)
+          Tombol(t('Save QRIS to Photos', 'Simpan QRIS ke Foto'), () async {
+            final d = await rootBundle.load('assets/qris.png');
+            final ok = await app.mesin.simpanGambar(d.buffer.asUint8List());
+            app.pesan(ok ? t('Saved. Choose the picture inside your payment app.', 'Tersimpan. Pilih gambarnya di aplikasi pembayaranmu.') : t('Could not save it. Take a screenshot instead.', 'Gagal menyimpan. Ambil tangkapan layar saja.'));
+          })
+        else
+          Center(child: Redup(t('Scan with your phone: DANA, GoPay, OVO, ShopeePay or mobile banking.', 'Pindai dengan HP: DANA, GoPay, OVO, ShopeePay, atau m-banking.'))),
         H(t('Your privacy', 'Privasimu')),
         Redup(t('Your lessons, words and settings stay on this Mac. What you say in a lesson is sent as text to the AI provider you chose. Speech is turned into text by Apple\'s speech recognition, on this Mac when it is supported, otherwise on Apple\'s servers.', 'Pelajaran, kata, dan setelan tersimpan di Mac ini. Ucapanmu saat pelajaran dikirim sebagai teks ke penyedia AI pilihanmu. Suara diubah menjadi teks oleh pengenal ucapan Apple, di Mac ini bila didukung, selain itu di server Apple.')),
         const SizedBox(height: 10),
