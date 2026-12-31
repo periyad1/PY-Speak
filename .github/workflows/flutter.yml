@@ -1,0 +1,28 @@
+name: Kerangka Flutter
+on:
+  push:
+    branches: [flutter]
+permissions:
+  contents: write
+jobs:
+  kerangka:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang Flutter
+        run: |
+          git clone -q --depth 1 -b 3.50.4 https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter --version
+      - name: Buat kerangka
+        run: |
+          flutter create --platforms=macos,windows,ios --org id.periyadi --project-name pyspeak --description "Latihan bicara bahasa Inggris dengan tutor AI" flutter
+          cd flutter && flutter pub get && flutter analyze || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kerangka
+          include-hidden-files: true
+          path: |
+            flutter
+            !flutter/.dart_tool
+            !flutter/build
