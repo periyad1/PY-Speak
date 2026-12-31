@@ -33,7 +33,8 @@ class Rangka extends StatelessWidget {
           return AnnotatedRegion<SystemUiOverlayStyle>(
             value: gelapAtas ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
             child: Scaffold(
-            body: SafeArea(top: n != 'sambut', bottom: !App.utama.contains(n) || lebar, child: DefaultTextStyle.merge(
+            backgroundColor: n == 'obrol' ? w.kartu : null, // bilah atas dan bawah menyatu dengan area aman
+            body: SafeArea(top: n != 'sambut', bottom: n != 'sambut' && (!App.utama.contains(n) || lebar), child: DefaultTextStyle.merge(
               style: Theme.of(c).textTheme.bodyMedium,
               child: Stack(children: [
                 Row(children: [
@@ -219,7 +220,7 @@ class _SambutState extends State<Sambut> {
       ]),
     );
     final ajak = Padding(
-      padding: EdgeInsets.all(lebar ? 36 : 22),
+      padding: lebar ? const EdgeInsets.all(36) : EdgeInsets.fromLTRB(22, 22, 22, 22 + MediaQuery.paddingOf(context).bottom),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
         Pilih<String>(const [('en', 'English'), ('id', 'Indonesia')], (x) => app.s['bhs'] == x, (x) => app.setel({'bhs': x})),
         const SizedBox(height: 30),
@@ -400,10 +401,10 @@ class Beranda extends StatelessWidget {
         Redup(t('Today\'s sentence', 'Kalimat hari ini')),
         Row(children: [Expanded(child: Text(k, style: judul(24, w: FontWeight.w600, c: w.tinta))), const SizedBox(width: 16), Tombol(t('Say it', 'Ucapkan'), () => bukaUcap(k), penuh: false)]),
         const SizedBox(height: 26),
-        Wrap(spacing: 14, runSpacing: 14, children: [
-          for (final (i, a, d, f, l1, l2) in ubin)
-            SizedBox(
-              width: (b.maxWidth - 14 * (kolom - 1)) / kolom - .01,
+        for (var r = 0; r < ubin.length; r += kolom)
+          Padding(padding: const EdgeInsets.only(bottom: 14), child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
+          for (final (i, a, d, f, l1, l2) in ubin.skip(r).take(kolom))
+            Expanded(
               child: Material(
                 color: w.gelap ? l2 : l1,
                 borderRadius: BorderRadius.circular(20),
@@ -417,7 +418,7 @@ class Beranda extends StatelessWidget {
                 ),
               ),
             ),
-        ]),
+        ]))),
       ]);
     });
   }
@@ -602,7 +603,7 @@ class _ObrolState extends State<Obrol> {
           ),
           if (batas > 0) LinearProgressIndicator(value: ((p['n'] as int) / batas).clamp(0, 1).toDouble(), color: Warna.kuning, backgroundColor: w.garis, minHeight: 4),
           Expanded(
-            child: ListView(controller: g, padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 24), children: [
+            child: ColoredBox(color: w.latar, child: ListView(controller: g, padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 24), children: [
               for (final (i, m) in l.indexed) _tengah(m['r'] == 'guru' ? _guru(i, m as Map, i == l.length - 1) : _saya(m as Map)),
               if (app.sibuk) _tengah(Row(children: [const Kuti(44, keadaan: 'pikir'), const SizedBox(width: 14), Redup(t('Thinking...', 'Berpikir...'), u: 17)])),
               if (app.galat != null)
@@ -616,7 +617,7 @@ class _ObrolState extends State<Obrol> {
                     app.segar();
                   }),
                 ])),
-            ]),
+            ])),
           ),
           Container(
             decoration: BoxDecoration(color: w.kartu, border: Border(top: BorderSide(color: w.garis))),

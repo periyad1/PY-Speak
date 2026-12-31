@@ -106,8 +106,10 @@ void main() {
     app.telinga.cukup();
     m.kirim('hasil', {'teks': ['since ten years']});
     expect(h!.teks, 'I am teaching at university since ten years');
+    String? izin;
+    app.saatPerluIzin = (_, x) => izin = x;
     app.telinga.mulai(selesai: (x) => h = x);
     m.kirim('galat', {'kode': 'mikrofon'});
-    expect((h!.teks, h!.kode, app.teksPesan!.contains('Microphone')), ('', 'mikrofon', true));
+    expect((h!.teks, h!.kode, izin!.contains('Microphone')), ('', 'mikrofon', true));
   });
 }
