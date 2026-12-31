@@ -26,6 +26,10 @@
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>PY-Speak mendengarkan hanya saat kamu berlatih bicara.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>PY-Speak mengubah ucapanmu menjadi teks supaya bisa dikoreksi.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>
