@@ -24,7 +24,15 @@ class Warna {
   Color get g2 => gelap ? const Color(0xFFC9781A) : const Color(0xFFC26A00);
 }
 
-Warna wr(BuildContext c) => Warna(Theme.of(c).brightness == Brightness.dark);
+/// Menyiarkan perubahan [App] ke semua widget yang memakai [wr], termasuk yang const.
+class Siaran extends InheritedNotifier<App> {
+  const Siaran({super.key, required App super.notifier, required super.child});
+}
+
+Warna wr(BuildContext c) {
+  c.dependOnInheritedWidgetOfExactType<Siaran>();
+  return Warna(Theme.of(c).brightness == Brightness.dark);
+}
 
 /// Kuti: tanda kutip bermata. Keadaannya mengikuti [App.wajah] kecuali [keadaan] diisi.
 class Kuti extends StatefulWidget {

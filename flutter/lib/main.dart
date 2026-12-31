@@ -36,7 +36,9 @@ class PYSpeak extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: app,
-        builder: (_, _) => MaterialApp(
+        builder: (_, _) => Siaran(
+          notifier: app,
+          child: MaterialApp(
           title: 'PY-Speak',
           debugShowCheckedModeBanner: false,
           navigatorKey: navigator,
@@ -44,6 +46,6 @@ class PYSpeak extends StatelessWidget {
           darkTheme: tema(true),
           themeMode: switch (app.s['tema']) { 'terang' => ThemeMode.light, 'gelap' => ThemeMode.dark, _ => ThemeMode.system },
           home: const Rangka(),
-        ),
+        )),
       );
 }

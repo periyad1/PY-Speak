@@ -302,7 +302,7 @@ class App extends ChangeNotifier {
     if (x.trim().isEmpty || !giliranku) return;
     if (mengetik && _ukur != null) (dtk, jeda) = _ukur!;
     _ukur = null;
-    (p!['pesan'] as List).add({'r': 'saya', 't': x.trim(), 'dtk': dtk, 'jeda': jeda});
+    (p!['pesan'] as List).add(<String, dynamic>{'r': 'saya', 't': x.trim(), 'dtk': dtk, 'jeda': jeda});
     p!['n'] = (p!['n'] as int) + 1;
     draf = '';
     mengetik = false;
