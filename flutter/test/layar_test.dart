@@ -29,6 +29,7 @@ Future<void> mulai(WidgetTester w, {bool siap = true, Size ukuran = const Size(1
     File('${mesin.dir}/setelan.json').writeAsStringSync(jsonEncode({'mulai': true, 'bhs': 'id', 'model': 'm', 'daftar': ['m'], 'kunciAda': ['openrouter']}));
     File('${mesin.dir}/baru.json').writeAsStringSync(jsonEncode({'cek': DateTime.now().millisecondsSinceEpoch, 'lewati': ''}));
   }
+  app.saatPerluIzin = mintaIzin;
   await app.muat();
   if (!siap) app.s['bhs'] = 'id';
   await w.pumpWidget(const PYSpeak());
