@@ -50,7 +50,7 @@ class Rangka extends StatelessWidget {
                               icon: Icon(i, size: 22),
                               label: SizedBox(width: double.infinity, child: Text(x)),
                               style: TextButton.styleFrom(
-                                alignment: Alignment.centerLeft, minimumSize: const Size(double.infinity, 48), padding: const EdgeInsets.symmetric(horizontal: 14),
+                                animationDuration: Duration.zero, alignment: Alignment.centerLeft, minimumSize: const Size(double.infinity, 48), padding: const EdgeInsets.symmetric(horizontal: 14),
                                 foregroundColor: k == aktif ? Warna.diKuning : const Color(0xFFE3D9F5), backgroundColor: k == aktif ? Warna.kuning : null,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontFamily: 'Isi', fontSize: 16.5, fontWeight: FontWeight.w700),
                               ),
