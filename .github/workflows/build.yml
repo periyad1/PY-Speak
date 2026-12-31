@@ -1,0 +1,72 @@
+name: Rakit APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versi rilis (mis. 0.2.0). Kosongkan untuk build uji saja.'
+        required: false
+        default: ''
+      notes:
+        description: 'Catatan rilis singkat'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Pasang alat rakit
+        run: sudo apt-get update -q && sudo apt-get install -y -q aapt apksigner zipalign dalvik-exchange libandroid-23-java libandroid-json-org-java
+      - name: Uji masuk otomatis
+        run: |
+          J=$(dpkg -L libandroid-json-org-java | grep "\.jar$" | head -1)
+          javac -cp "$J" -d "$RUNNER_TEMP/k" java/id/periyadi/pyspeak/Masuk.java uji/java/MasukTest.java
+          java -cp "$J:$RUNNER_TEMP/k" id.periyadi.pyspeak.MasukTest
+      - name: Uji tampilan
+        run: |
+          pip install -q playwright && playwright install --with-deps chromium
+          python3 uji/uji.py | tee hasil.txt
+          ! grep -q GAGAL hasil.txt
+      - name: Rakit build uji
+        if: inputs.version == ''
+        run: bash build.sh
+      - name: Rakit rilis
+        if: inputs.version != ''
+        env:
+          V: ${{ inputs.version }}
+          PY_KEYSTORE_B64: ${{ secrets.PY_KEYSTORE_B64 }}
+          PY_SIGN_PASS: ${{ secrets.PY_SIGN_PASS }}
+        run: |
+          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versi harus berbentuk 0.2.0"; exit 1; }
+          [ -n "$PY_KEYSTORE_B64" ] && [ -n "$PY_SIGN_PASS" ] || { echo "::error::Secret kunci belum ada. Jalankan ./terbitkan.sh di Mac."; exit 1; }
+          echo "$V" > VERSION
+          echo "$PY_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/rilis.p12"
+          PY_KEYSTORE="$RUNNER_TEMP/rilis.p12" bash build.sh
+          rm -f "$RUNNER_TEMP/rilis.p12"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PY-Speak
+          path: '*.apk'
+      - name: Rilis GitHub
+        if: inputs.version != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}
+          name: PY-Speak ${{ inputs.version }}
+          target_commitish: ${{ github.sha }}
+          files: PY-Speak-${{ inputs.version }}.apk
+          body: |
+            ${{ inputs.notes }}
+
+            **Pasang:** unduh `PY-Speak-${{ inputs.version }}.apk`, lalu ketuk di folder Unduhan.

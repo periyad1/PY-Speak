@@ -1,0 +1,9 @@
+out/
+uji/gbr/
+kunci/
+*.p12
+*.jks
+*.keystore
+*.apk
+*.idsig
+.DS_Store
